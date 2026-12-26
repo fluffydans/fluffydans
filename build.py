@@ -937,17 +937,15 @@ def _butterfly(x: float, y: float, scale: float, tilt: float, i: int, t: dict[st
 
 
 def _rays(cx: float, top: float, length: float, spread: float) -> str:
-    """Two fans of light falling from above; they breathe against each other."""
+    """Two fans of light falling from above; one breathes, the other is still."""
     fans: list[list[str]] = [[], []]
     for i, (a, w) in enumerate(((-0.95, 0.10), (-0.62, 0.16), (-0.3, 0.09), (-0.06, 0.2), (0.27, 0.1), (0.55, 0.17), (0.92, 0.11))):
         x0, x1, half = cx + a * spread * 0.18, cx + a * spread, w * spread
-        for k in (1.7, 1.25, 0.85, 0.45):
+        for k in (1.6, 1.0, 0.5):
             h = half * k
             fans[i % 2].append(f"M{x0 - h * 0.12:.0f},{top}h{h * 0.24:.0f}L{x1 + h / 2:.0f},{top + length:.0f}h{-h:.0f}Z")
-    return '<g fill="url(#ray)">' + "".join(
-        f'<g class="tw" style="animation-duration:{(7.9, 6.1)[i]}s;animation-delay:-{i * 3}s">{"".join(f"<path d={chr(34)}{d}{chr(34)}/>" for d in f)}</g>'
-        for i, f in enumerate(fans)
-    ) + "</g>"
+    still, alive = ("".join(f'<path d="{d}"/>' for d in fan) for fan in fans)
+    return f'<g fill="url(#ray)">{still}<g class="tw" style="animation-duration:6.1s">{alive}</g></g>'
 
 
 def _flare(x: float, y: float, scale: float) -> str:
@@ -995,7 +993,7 @@ def _ambient_defs(t: dict[str, str]) -> str:
       <stop offset="0.4" stop-color="{t["flare_mid"]}" stop-opacity="0.34"/><stop offset="1" stop-color="{t["flare_mid"]}" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="ray" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="{t["ray"]}" stop-opacity="0.13"/><stop offset="0.45" stop-color="{t["ray"]}" stop-opacity="0.05"/>
+      <stop offset="0" stop-color="{t["ray"]}" stop-opacity="0.16"/><stop offset="0.45" stop-color="{t["ray"]}" stop-opacity="0.05"/>
       <stop offset="1" stop-color="{t["ray"]}" stop-opacity="0"/>
     </linearGradient>
     <radialGradient id="goldOrb">
