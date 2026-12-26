@@ -23,6 +23,7 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape as xml_escape
@@ -733,17 +734,28 @@ class Ribbon:
         ):
             v = max(-0.93, min(0.93, cv + dv * kv * inset))
             corners.append(self.at(cu + du * ku * inset, v))
-        out = []
+        # Relative tenths of a pixel keep 371 panes small in the file.
+        out: list[str] = []
+        here = (0, 0)
         n = len(corners)
         for i, (px, py) in enumerate(corners):
             ax, ay = corners[i - 1]
             bx, by = corners[(i + 1) % n]
             k = 0.22
-            out.append(
-                f'{"L" if out else "M"}{px + (ax - px) * k:.1f},{py + (ay - py) * k:.1f}'
-                f"Q{px:.1f},{py:.1f} {px + (bx - px) * k:.1f},{py + (by - py) * k:.1f}"
+            start, turn, end = (
+                (round(10 * x), round(10 * y))
+                for x, y in (
+                    (px + (ax - px) * k, py + (ay - py) * k), (px, py), (px + (bx - px) * k, py + (by - py) * k)
+                )
             )
-        return "".join(out) + "Z"
+
+            def step(to: tuple[int, int], base: tuple[int, int]) -> str:
+                dx, dy = (to[0] - base[0]) / 10, (to[1] - base[1]) / 10
+                return f"{dx:g}{',' if dy >= 0 else ''}{dy:g}"
+
+            out.append(f"{'l' if out else 'M'}{step(start, here)}q{step(turn, start)} {step(end, start)}")
+            here = end
+        return "".join(out) + "z"
 
 
 def _smooth_line(pts: list[tuple[float, float]]) -> str:
@@ -857,30 +869,70 @@ HEADER_WINGS = (
 WING_ORDER = (("upper", True, 13), ("upper", False, 13), ("lower", True, 13), ("lower", False, 14))
 
 
-# --- Shared background life ------------------------------------------------------
-# Only transform and opacity are animated (animated fill-opacity measured slower: it
-# restyles every child) and nothing that moves carries a filter:
-# an SVG shown through <img> is repainted every frame, so blur would be recomputed.
-# X and Y drift on separate sine-like timers, which gives soft wandering paths.
+# --- Motion ----------------------------------------------------------------------
+# An SVG shown through <img> is repainted as a whole whenever anything in it moves, so
+# the number of repaints is what costs. All motion therefore advances on one shared beat
+# of 30 steps per second: easing is baked into ten linear pieces per cycle, and _on_beat
+# rounds every duration and delay to that beat. Nothing that moves carries a filter.
+BEAT = 30
+PIECES = 10
+
+
+def _swing(x: float) -> float:
+    """Ease from 0 to 1 and back over x in [0, 2]."""
+    return (1 - math.cos(math.pi * x)) / 2
+
+
+def _frames(name: str, css: Callable[[float], str]) -> str:
+    stops = "".join(f"{100 * k // PIECES}%{{{css(k / PIECES)}}}" for k in range(PIECES + 1))
+    return f"@keyframes {name}{{{stops}}}"
+
+
+def _between(prop: str, a: float, b: float, unit: str) -> Callable[[float], str]:
+    return lambda x: f"transform:{prop}({a + (b - a) * _swing(x):.2f}{unit})"
+
+
+def _pulse(low: float) -> Callable[[float], str]:
+    return lambda x: f"opacity:{low + (1 - low) * _swing(2 * x):.3f}"
+
+
+def _on_beat(svg: str) -> str:
+    """Round all animation times so that every step of every animation falls on the beat."""
+
+    def cycle(seconds: str) -> tuple[str, int]:
+        steps = max(1, round(float(seconds) * BEAT / PIECES))
+        return f"{steps * PIECES / BEAT:.6f}".rstrip("0").rstrip("."), steps
+
+    def inline(m: re.Match[str]) -> str:
+        length, steps = cycle(m[1])
+        return f"animation-duration:{length}s;animation-timing-function:steps({steps})"
+
+    def rule(m: re.Match[str]) -> str:
+        length, steps = cycle(m[2])
+        return f"animation: {m[1]} {length}s steps({steps}) {m[3]}"
+
+    svg = re.sub(r"(\d)\.0(?!\d)", r"\1", svg)  # 12.0 is 12: about 5% smaller
+    svg = re.sub(r"animation-duration:([\d.]+)s", inline, svg)
+    svg = re.sub(r"animation: (\w+) ([\d.]+)s (infinite|both)", rule, svg)
+    return re.sub(r"animation-delay:(-?[\d.]+)s", lambda m: f"animation-delay:{round(float(m[1]) * BEAT) / BEAT:.4f}s", svg)
+
 
 AMBIENT_CSS = """
-    .fx { animation: driftX 7.3s cubic-bezier(.45,.05,.55,.95) infinite alternate; }
-    .fy { animation: driftY 5.3s cubic-bezier(.45,.05,.55,.95) infinite alternate; }
-    .fb { animation: breathe 3.7s ease-in-out infinite; }
-    .meteor { opacity: 0; animation: fall 13s linear infinite; }
-    .tw { animation: shine 3.7s ease-in-out infinite; }
-    .beat { animation: beat .6s cubic-bezier(.45,.05,.55,.95) infinite alternate; }
-    @keyframes beat { from { transform: scaleX(1); } to { transform: scaleX(.42); } }
-    @keyframes driftX { from { transform: translateX(-26px); } to { transform: translateX(26px); } }
-    @keyframes driftY { from { transform: translateY(15px); } to { transform: translateY(-15px); } }
-    @keyframes shine { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
-    @keyframes breathe { 0%, 100% { opacity: .38; } 45% { opacity: 1; } }
-    @keyframes fall {
-      0% { transform: translate(0, 0); opacity: 0; }
-      1.2% { opacity: 1; }
-      6.5% { opacity: .9; }
-      9.5%, 100% { transform: translate(-300px, 176px); opacity: 0; }
-    }"""
+    .fx { animation: driftX 7.3s infinite alternate; }
+    .fy { animation: driftY 5.3s infinite alternate; }
+    .fb { animation: breathe 3.7s infinite; }
+    .tw { animation: shine 3.7s infinite; }
+    .beat { animation: beat .66s infinite alternate; }
+    .meteor { opacity: 0; }
+    """ + "\n    ".join(
+    (
+        _frames("driftX", _between("translateX", -26, 26, "px")),
+        _frames("driftY", _between("translateY", 15, -15, "px")),
+        _frames("beat", _between("scaleX", 1, 0.42, "")),
+        _frames("shine", _pulse(0.45)),
+        _frames("breathe", _pulse(0.38)),
+    )
+)
 
 
 def _firefly(x: float, y: float, r: float, i: int, t: dict[str, str]) -> str:
@@ -922,7 +974,7 @@ def _wing_dust(wings: list[Ribbon], end: float, count: int, rng: random.Random) 
 def _butterfly(x: float, y: float, scale: float, tilt: float, i: int, t: dict[str, str]) -> str:
     """Butterfly of light in side view: only the blade-like forewings beat, the tailed fans stay open."""
     near, far, fan_a, fan_b = ((48, -12, 118, -112), (62, -28, 128, -132))[i % 2]
-    pace = f"animation-duration:{0.52 + i % 3 * 0.09:.2f}s"
+    pace = f"animation-delay:-{i * 0.23:.2f}s"
     wings = "".join(
         f'<g transform="rotate({fore}) scale({s},1)"><use href="#fore" class="beat" style="{pace}"/></g>'
         f'<use href="#hind" transform="rotate({hind}) scale({s},1)"/>'
@@ -960,11 +1012,18 @@ def _bokeh(spots: tuple[tuple[int, int, int], ...]) -> str:
     )
 
 
-def _meteor(x: float, y: float, scale: float, period: float, first: float) -> str:
+def _meteor(x: float, y: float, scale: float, period: int, first: float) -> str:
     """Falling star: invisible most of its period; `first` is seconds until it first shows."""
+    total = period * BEAT
+    stops = ((0, 0, 0, 5), (5, 0.12, 1, 23), (28, 0.72, 0.9, 12), (40, 1, 0, 1))
+    frames = "".join(
+        f"{100 * tick / total:.5f}%{{transform:translate({-300 * far:.0f}px,{176 * far:.0f}px);opacity:{light};animation-timing-function:steps({steps})}}"
+        for tick, far, light, steps in stops
+    )
     return (
+        f"<style>@keyframes fall{period}{{{frames}100%{{transform:translate(-300px,176px);opacity:0}}}}</style>"
         f'<g transform="translate({x},{y}) scale({scale})"><g class="meteor" '
-        f'style="animation-duration:{period}s;animation-delay:{first - period:.1f}s">'
+        f'style="animation:fall{period} {period}s infinite;animation-delay:{first - period:.1f}s">'
         f'<path d="M0,0Q50,-32 128,-75Q54,-26 0,0Z" fill="url(#meteorTail)"/>'
         f'<circle r="5.5" fill="url(#goldOrb)"/><circle r="1.5" fill="url(#meteorTail)"/></g></g>'
     )
@@ -1149,16 +1208,20 @@ def _hourglass_defs(t: dict[str, str]) -> str:
 
 
 HOURGLASS_CSS = """
-    .grain { animation: pour 2.4s linear infinite; }
-    .slide { animation: slide 3.7s linear infinite; }
-    .fill { animation: fillUp 7s cubic-bezier(.3,.1,.3,1) both; }
-    .drain { animation: drain 7s cubic-bezier(.3,.1,.3,1) both; }
-    .glowing { animation: glow 3.9s ease-in-out infinite; }
-    @keyframes glow { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
-    @keyframes slide { from { transform: translateX(-50px); } to { transform: translateX(0); } }
-    @keyframes pour { 0% { transform: translateY(-4px); opacity: 0; } 8% { opacity: 1; } 100% { transform: translateY(104px); opacity: 1; } }
-    @keyframes fillUp { from { transform: translateY(var(--from)); } to { transform: translateY(0); } }
-    @keyframes drain { from { transform: translateY(var(--up)); } to { transform: translateY(0); } }"""
+    .grain { animation: pour 2.4s infinite; }
+    .slide { animation: slide 3.7s infinite; }
+    .fill { animation: fillUp 7s both; }
+    .drain { animation: drain 7s both; }
+    .glowing { animation: glow 3.9s infinite; }
+    """ + "\n    ".join(
+    (
+        _frames("glow", _pulse(0.72)),
+        _frames("slide", lambda x: f"transform:translateX({50 * x - 50:g}px)"),
+        _frames("pour", lambda x: f"transform:translateY({108 * x - 4:.1f}px);opacity:{min(1, x * 10):g}"),
+        _frames("fillUp", lambda x: f"transform:translateY(calc(var(--from)*{(1 - x) ** 2:.2f}))"),
+        _frames("drain", lambda x: f"transform:translateY(calc(var(--up)*{(1 - x) ** 2:.2f}))"),
+    )
+)
 
 
 def render_header_svg(
@@ -1286,7 +1349,7 @@ def render_header_svg(
     lens_op = "0.64" if theme_name == "dark" else "0.56"
     prism_op = "0.90" if theme_name == "dark" else "0.86"
 
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 846 320" width="846" height="320" role="img" aria-labelledby="hdr-title hdr-desc">
+    return _on_beat(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 846 320" width="846" height="320" role="img" aria-labelledby="hdr-title hdr-desc">
   <title id="hdr-title">{safe_user}</title>
   <desc id="hdr-desc">Composed scene for {safe_user} featuring an optical lens ring, thin prismatic crescent, hourglass with a pouring shaft of warm gold light, a sweeping translucent teal butterfly wing, and a cobalt meadow sky ({escape_xml_text(sky_caption)}).</desc>
   <defs>
@@ -1341,22 +1404,20 @@ def render_header_svg(
   <style>
     .wordmark {{ font: 400 65px {FONT_SERIF}; fill: {t["text_primary"]}; letter-spacing: 0.022em; font-variant-ligatures: none; }}
     .sky-note {{ font: 400 20px {FONT_SERIF}; fill: {t["text_secondary"]}; font-style: italic; font-variant-ligatures: none; }}
-    .wave {{ transform-origin: 572px 188px; animation: wave 6.7s cubic-bezier(.45,.05,.55,.95) infinite alternate; }}
-    .glint {{ opacity: 0; animation: glint 9s linear infinite; }}
-    .beam {{ animation: beam 5.9s ease-in-out infinite; }}
-    .pulse {{ animation: pulse 4.7s cubic-bezier(.5,0,.8,.6) infinite; }}
-    .orbit {{ transform-origin: 576px 176px; animation: spin 23s linear infinite; }}
-    .sway {{ transform-origin: 0 320px; animation: sway 5.9s cubic-bezier(.45,.05,.55,.95) infinite alternate; }}
-    .tw-0 {{ animation: shine 4.2s ease-in-out infinite; }}
-    .tw-1 {{ animation: shine 5.8s ease-in-out infinite -1.9s; }}
-    .tw-2 {{ animation: shine 6.8s ease-in-out infinite -3.4s; }}
-    @keyframes wave {{ from {{ transform: rotate(-1.5deg) scaleY(.95); }} to {{ transform: rotate(1.7deg) scaleY(1.06); }} }}
-    @keyframes glint {{ 0%, 22%, 100% {{ opacity: 0; }} 9% {{ opacity: .5; }} }}
-    @keyframes beam {{ 0%, 100% {{ opacity: .72; }} 50% {{ opacity: 1; }} }}
-    @keyframes pulse {{ 0% {{ transform: translateY(-215px); }} 70%, 100% {{ transform: translateY(165px); }} }}
-    @keyframes spin {{ to {{ transform: rotate(360deg); }} }}
-    @keyframes sway {{ from {{ transform: skewX(-5deg); }} to {{ transform: skewX(6deg); }} }}
-    @keyframes warm {{ 0%, 100% {{ opacity: .78; }} 50% {{ opacity: 1; }} }}{AMBIENT_CSS}{HOURGLASS_CSS}
+    .wave {{ transform-origin: 572px 188px; animation: wave 6.7s infinite alternate; }}
+    .glint {{ opacity: 0; animation: glint 9s infinite; }}
+    .beam {{ animation: glow 5.9s infinite; }}
+    .pulse {{ animation: pulse 4.7s infinite; }}
+    .orbit {{ transform-origin: 576px 176px; animation: spin 23s infinite; }}
+    .sway {{ transform-origin: 0 320px; animation: sway 5.9s infinite alternate; }}
+    .tw-0 {{ animation: shine 4.2s infinite; }}
+    .tw-1 {{ animation: shine 5.8s infinite; }}
+    .tw-2 {{ animation: shine 6.8s infinite; }}
+    {_frames("wave", lambda x: f"transform:rotate({3.2 * _swing(x) - 1.5:.2f}deg) scaleY({0.95 + 0.11 * _swing(x):.3f})")}
+    {_frames("glint", lambda x: f"opacity:{0.5 if x == 0.1 else 0}")}
+    {_frames("pulse", lambda x: f"transform:translateY({-215 + 380 * min(1, x / 0.7) ** 1.5:.0f}px)")}
+    {_frames("spin", lambda x: f"transform:rotate({360 * x:g}deg)")}
+    {_frames("sway", _between("skewX", -5, 6, "deg"))}{AMBIENT_CSS}{HOURGLASS_CSS}
     {REDUCED_CSS}
   </style>
 
@@ -1425,7 +1486,7 @@ def render_header_svg(
   </g>
   <rect x="0.5" y="0.5" width="845" height="319" rx="8" fill="none" stroke="{t["border"]}" stroke-width="1"/>
 </svg>
-'''
+''')
 
 
 def render_wings_svg(
@@ -1551,7 +1612,7 @@ def render_wings_svg(
         )
     )
 
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 846 560" width="846" height="560" role="img" aria-labelledby="wng-title wng-desc">
+    return _on_beat(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 846 560" width="846" height="560" role="img" aria-labelledby="wng-title wng-desc">
   <title id="wng-title">Contribution wings: 53 weeks of public GitHub activity</title>
   <desc id="wng-desc">Four flowing glass wings made of 371 panes, one per day. {escape_xml_text(status_note)}.</desc>
   <defs>
@@ -1576,13 +1637,12 @@ def render_wings_svg(
     .month {{ font: italic 400 21px {FONT_SERIF}; fill: {t["text_muted"]}; font-variant-ligatures: none; }}
     .now {{ fill: {t["text_primary"]}; }}
     .leg {{ font: 400 21px {FONT_SANS}; fill: {t["text_secondary"]}; }}
-    .flapL, .flapR {{ transform-origin: {WING_CX}px 232px; animation: flapR 6.1s cubic-bezier(.45,.05,.55,.95) infinite alternate; }}
+    .flapL, .flapR {{ transform-origin: {WING_CX}px 232px; animation: flapR 6.1s infinite alternate; }}
     .flapL {{ animation-name: flapL; }}
-    .lit {{ animation: warm 3.9s ease-in-out infinite; }}
-    @keyframes flapR {{ from {{ transform: rotate(-1.3deg) scaleX(1); }} to {{ transform: rotate(1.5deg) scaleX(.965); }} }}
-    @keyframes flapL {{ from {{ transform: rotate(1.3deg) scaleX(1); }} to {{ transform: rotate(-1.5deg) scaleX(.965); }} }}
-
-    @keyframes warm {{ 0%, 100% {{ opacity: .78; }} 50% {{ opacity: 1; }} }}{AMBIENT_CSS}{HOURGLASS_CSS}
+    .lit {{ animation: warm 3.9s infinite; }}
+    {_frames("flapR", lambda x: f"transform:rotate({2.8 * _swing(x) - 1.3:.2f}deg) scaleX({1 - 0.035 * _swing(x):.4f})")}
+    {_frames("flapL", lambda x: f"transform:rotate({1.3 - 2.8 * _swing(x):.2f}deg) scaleX({1 - 0.035 * _swing(x):.4f})")}
+    {_frames("warm", _pulse(0.78))}{AMBIENT_CSS}{HOURGLASS_CSS}
     {REDUCED_CSS}
   </style>
   <g clip-path="url(#wFrame)">
@@ -1605,7 +1665,7 @@ def render_wings_svg(
   </g>
   <rect x="0.5" y="0.5" width="845" height="559" rx="8" fill="none" stroke="{t["border"]}"/>
 </svg>
-'''
+''')
 
 
 def render_state_icon_svg(state: str, theme_name: str) -> str:

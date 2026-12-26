@@ -221,6 +221,22 @@ class BuildTests(unittest.TestCase):
                         for x, y in spots:
                             self.assertFalse(abs(px - x) < 24 and abs(py - y) < 13, (day, x, y))
 
+    def test_motion_shares_one_beat(self) -> None:
+        day = dt.date(2026, 12, 26)
+        cal = build.normalize_calendar(_make_calendar(day, {"2026-12-24": 12}))
+        for svg in (build.render_wings_svg(cal, day, "dark"), build.render_header_svg("fluffydans", day, 0, "dark")):
+            pairs = re.findall(r"animation-duration:([\d.]+)s;animation-timing-function:steps\((\d+)\)", svg)
+            pairs += re.findall(r"animation: \w+ ([\d.]+)s steps\((\d+)\)", svg)
+            self.assertGreater(len(pairs), 10)
+            for seconds, steps in pairs:
+                self.assertAlmostEqual(float(seconds) * build.BEAT, int(steps) * build.PIECES, places=3)
+            self.assertEqual(svg.count("animation-duration:"), svg.count("animation-timing-function:steps(") - svg.count("@keyframes fall") * 4)
+            for delay in re.findall(r"animation-delay:(-?[\d.]+)s", svg):
+                ticks = float(delay) * build.BEAT
+                self.assertAlmostEqual(ticks, round(ticks), places=2)
+            used = set(re.findall(r"animation(?:-name)?: ?(\w+)", svg)) - {"none"}
+            self.assertLessEqual(used, set(re.findall(r"@keyframes (\w+)", svg)))
+
     def test_sand_follows_the_calendar_year(self) -> None:
         self.assertLess(build.sand_level(dt.date(2027, 1, 1)), 0.01)
         self.assertAlmostEqual(build.sand_level(dt.date(2027, 7, 2)), 0.5, places=2)
@@ -244,8 +260,7 @@ class BuildTests(unittest.TestCase):
         self.assertNotIn("NaN", wings_dark)
 
         # Verify all 371 curved cells are present in the quiet glass group.
-        glass = "".join(re.findall(r'<g fill-opacity="[0-9.]+">(.*?)</g>', wings_dark))
-        curved_cells = re.findall(r'M(?:[^"QZ]+Q){6}[^"QZ]+Z', glass)
+        curved_cells = re.findall(r"M[\d.,-]+q[^zMZ]+z", wings_dark)
         self.assertEqual(len(curved_cells), 371)
 
         readme = (self.tmp / "README.md").read_text(encoding="utf-8")
