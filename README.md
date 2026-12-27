@@ -25,33 +25,33 @@
   </thead>
   <tbody>
   <tr>
-    <td><a href="https://github.com/StarTrail-org/LEANN"><code>StarTrail-org/<wbr>LEANN</code></a></td>
-    <td><a href="https://github.com/StarTrail-org/LEANN/pull/625">fix&#40;apps&#41;: read conversations from official ChatGPT exports</a></td>
+    <td><a href="https://github.com/locustio/locust"><code>locustio/<wbr>locust</code></a></td>
+    <td><a href="https://github.com/locustio/locust/pull/3705">fix&#40;fasthttp&#41;: send basic auth when the username or password in the host…</a></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
+  </tr>
+  <tr>
+    <td><a href="https://github.com/James-Yu/LaTeX-Workshop"><code>James-Yu/<wbr>LaTeX-Workshop</code></a></td>
+    <td><a href="https://github.com/James-Yu/LaTeX-Workshop/pull/5054">Keep braces when a BibTeX value cannot be put in quotation marks</a></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
+  </tr>
+  <tr>
+    <td><a href="https://github.com/soxoj/maigret"><code>soxoj/<wbr>maigret</code></a></td>
+    <td><a href="https://github.com/soxoj/maigret/pull/3904">Leave similar-name guesses out of the TXT, CSV and XMind reports</a></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
+  </tr>
+  <tr>
+    <td><a href="https://github.com/spencermountain/compromise"><code>spencermountain/<wbr>compromise</code></a></td>
+    <td><a href="https://github.com/spencermountain/compromise/pull/1439">fix&#40;change&#41;: keep the period of an abbreviation with its word</a></td>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-open-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-open-light.svg"><img src="assets/state-open-light.svg" width="11" height="11" alt="open"></picture>&nbsp;open</td>
   </tr>
   <tr>
-    <td><a href="https://github.com/Gathin23/cleanyourtv"><code>Gathin23/<wbr>cleanyourtv</code></a></td>
-    <td><a href="https://github.com/Gathin23/cleanyourtv/pull/5226">examples: kodak-55ca0909 notes a Coocaa 50S6G as a second unit &#40;same…</a></td>
+    <td><a href="https://github.com/thu-ml/tianshou"><code>thu-ml/<wbr>tianshou</code></a></td>
+    <td><a href="https://github.com/thu-ml/tianshou/pull/1422">Pass the keyword arguments of OptimizerFactoryFactoryTorch to the…</a></td>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-open-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-open-light.svg"><img src="assets/state-open-light.svg" width="11" height="11" alt="open"></picture>&nbsp;open</td>
   </tr>
   <tr>
-    <td><a href="https://github.com/Gathin23/cleanyourtv"><code>Gathin23/<wbr>cleanyourtv</code></a></td>
-    <td><a href="https://github.com/Gathin23/cleanyourtv/pull/5225">Launcher: fill the missing Indonesian strings</a></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-open-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-open-light.svg"><img src="assets/state-open-light.svg" width="11" height="11" alt="open"></picture>&nbsp;open</td>
-  </tr>
-  <tr>
-    <td><a href="https://github.com/QwikDev/qwik"><code>QwikDev/<wbr>qwik</code></a></td>
-    <td><a href="https://github.com/QwikDev/qwik/pull/9829">fix&#40;starters&#41;: stop new apps from printing build and lint warnings</a></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-open-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-open-light.svg"><img src="assets/state-open-light.svg" width="11" height="11" alt="open"></picture>&nbsp;open</td>
-  </tr>
-  <tr>
-    <td><a href="https://github.com/QuentinFuxa/WhisperLiveKit"><code>QuentinFuxa/<wbr>WhisperLiveKit</code></a></td>
-    <td><a href="https://github.com/QuentinFuxa/WhisperLiveKit/pull/557">fix&#40;server&#41;: report the language used in &#96;verbose&#95;json&#96;</a></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-open-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-open-light.svg"><img src="assets/state-open-light.svg" width="11" height="11" alt="open"></picture>&nbsp;open</td>
-  </tr>
-  <tr>
-    <td><a href="https://github.com/antvis/G2"><code>antvis/<wbr>G2</code></a></td>
-    <td><a href="https://github.com/antvis/G2/pull/8632">fix&#40;transform&#41;: select the median datum with &#96;selector: &#39;median&#39;&#96;</a></td>
+    <td><a href="https://github.com/soxoj/maigret"><code>soxoj/<wbr>maigret</code></a></td>
+    <td><a href="https://github.com/soxoj/maigret/pull/3914">Reports: show each value of a list field in XMind and Markdown</a></td>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-open-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-open-light.svg"><img src="assets/state-open-light.svg" width="11" height="11" alt="open"></picture>&nbsp;open</td>
   </tr>
   </tbody>
