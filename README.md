@@ -26,32 +26,32 @@
   <tbody>
   <tr>
     <td><a href="https://github.com/James-Yu/LaTeX-Workshop"><code>James-Yu/<wbr>LaTeX-Workshop</code></a></td>
+    <td><a href="https://github.com/James-Yu/LaTeX-Workshop/pull/5065">Keep the line number of multi-line package messages</a></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
+  </tr>
+  <tr>
+    <td><a href="https://github.com/spencermountain/compromise"><code>spencermountain/<wbr>compromise</code></a></td>
+    <td><a href="https://github.com/spencermountain/compromise/pull/1439">fix&#40;change&#41;: keep the period of an abbreviation with its word</a></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
+  </tr>
+  <tr>
+    <td><a href="https://github.com/soxoj/maigret"><code>soxoj/<wbr>maigret</code></a></td>
+    <td><a href="https://github.com/soxoj/maigret/pull/3948">Clean extracted lists and --parse output before printing them</a></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
+  </tr>
+  <tr>
+    <td><a href="https://github.com/QuentinFuxa/WhisperLiveKit"><code>QuentinFuxa/<wbr>WhisperLiveKit</code></a></td>
+    <td><a href="https://github.com/QuentinFuxa/WhisperLiveKit/pull/557">fix: report the language used in JSON transcripts</a></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
+  </tr>
+  <tr>
+    <td><a href="https://github.com/zhayujie/CowAgent"><code>zhayujie/<wbr>CowAgent</code></a></td>
+    <td><a href="https://github.com/zhayujie/CowAgent/pull/4658">fix&#40;doubao&#41;: keep finish&#95;reason on reasoning chunks</a></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
+  </tr>
+  <tr>
+    <td><a href="https://github.com/James-Yu/LaTeX-Workshop"><code>James-Yu/<wbr>LaTeX-Workshop</code></a></td>
     <td><a href="https://github.com/James-Yu/LaTeX-Workshop/pull/5064">Show colors whose &#96;&#92;definecolor&#96; name contains a hyphen or a space</a></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
-  </tr>
-  <tr>
-    <td><a href="https://github.com/StarTrail-org/LEANN"><code>StarTrail-org/<wbr>LEANN</code></a></td>
-    <td><a href="https://github.com/StarTrail-org/LEANN/pull/625">fix&#40;apps&#41;: read conversations from official ChatGPT exports</a></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
-  </tr>
-  <tr>
-    <td><a href="https://github.com/Gathin23/cleanyourtv"><code>Gathin23/<wbr>cleanyourtv</code></a></td>
-    <td><a href="https://github.com/Gathin23/cleanyourtv/pull/5226">examples: kodak-55ca0909 notes a Coocaa 50S6G as a second unit &#40;same…</a></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
-  </tr>
-  <tr>
-    <td><a href="https://github.com/Gathin23/cleanyourtv"><code>Gathin23/<wbr>cleanyourtv</code></a></td>
-    <td><a href="https://github.com/Gathin23/cleanyourtv/pull/5225">Launcher: fill the missing Indonesian strings</a></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
-  </tr>
-  <tr>
-    <td><a href="https://github.com/soxoj/maigret"><code>soxoj/<wbr>maigret</code></a></td>
-    <td><a href="https://github.com/soxoj/maigret/pull/3914">Reports: show each value of a list field in XMind and Markdown</a></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
-  </tr>
-  <tr>
-    <td><a href="https://github.com/soxoj/maigret"><code>soxoj/<wbr>maigret</code></a></td>
-    <td><a href="https://github.com/soxoj/maigret/pull/3931">Report errors sent in the middle of an --ai reply</a></td>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
   </tr>
   </tbody>
