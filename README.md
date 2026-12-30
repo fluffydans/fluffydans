@@ -25,6 +25,21 @@
   </thead>
   <tbody>
   <tr>
+    <td><a href="https://github.com/soxoj/maigret"><code>soxoj/<wbr>maigret</code></a></td>
+    <td><a href="https://github.com/soxoj/maigret/pull/3998">Clean usernames and IDs before they go into the report summary</a></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
+  </tr>
+  <tr>
+    <td><a href="https://github.com/James-Yu/LaTeX-Workshop"><code>James-Yu/<wbr>LaTeX-Workshop</code></a></td>
+    <td><a href="https://github.com/James-Yu/LaTeX-Workshop/pull/5067">Look for the &#96;.aux&#96; file of CheckCites in the auxiliary directory</a></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
+  </tr>
+  <tr>
+    <td><a href="https://github.com/Gathin23/cleanyourtv"><code>Gathin23/<wbr>cleanyourtv</code></a></td>
+    <td><a href="https://github.com/Gathin23/cleanyourtv/pull/5341">tools: trace.py waits for the venv&#39;s Python on Windows</a></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
+  </tr>
+  <tr>
     <td><a href="https://github.com/James-Yu/LaTeX-Workshop"><code>James-Yu/<wbr>LaTeX-Workshop</code></a></td>
     <td><a href="https://github.com/James-Yu/LaTeX-Workshop/pull/5065">Keep the line number of multi-line package messages</a></td>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
@@ -37,21 +52,6 @@
   <tr>
     <td><a href="https://github.com/soxoj/maigret"><code>soxoj/<wbr>maigret</code></a></td>
     <td><a href="https://github.com/soxoj/maigret/pull/3948">Clean extracted lists and --parse output before printing them</a></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
-  </tr>
-  <tr>
-    <td><a href="https://github.com/QuentinFuxa/WhisperLiveKit"><code>QuentinFuxa/<wbr>WhisperLiveKit</code></a></td>
-    <td><a href="https://github.com/QuentinFuxa/WhisperLiveKit/pull/557">fix: report the language used in JSON transcripts</a></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
-  </tr>
-  <tr>
-    <td><a href="https://github.com/zhayujie/CowAgent"><code>zhayujie/<wbr>CowAgent</code></a></td>
-    <td><a href="https://github.com/zhayujie/CowAgent/pull/4658">fix&#40;doubao&#41;: keep finish&#95;reason on reasoning chunks</a></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
-  </tr>
-  <tr>
-    <td><a href="https://github.com/James-Yu/LaTeX-Workshop"><code>James-Yu/<wbr>LaTeX-Workshop</code></a></td>
-    <td><a href="https://github.com/James-Yu/LaTeX-Workshop/pull/5064">Show colors whose &#96;&#92;definecolor&#96; name contains a hyphen or a space</a></td>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="assets/state-merged-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/state-merged-light.svg"><img src="assets/state-merged-light.svg" width="11" height="11" alt="merged"></picture>&nbsp;merged</td>
   </tr>
   </tbody>
