@@ -76,110 +76,6 @@ class BuildTests(unittest.TestCase):
     def tearDown(self) -> None:
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def test_hostile_titles_escaped_and_neutralized(self) -> None:
-        end_d = dt.date(2026, 12, 26)
-        raw = {
-            "username": "fluffydans",
-            "calendar": _make_calendar(end_d, {1: 2, 3: 5, 10: 12}),
-            "pull_requests": [
-                {
-                    "repo": "octo/alpha",
-                    "number": 10,
-                    "title": 'Fix <script>alert("x")</script> \'median\' @admin https://evil.test www.bad.org\nline2 | `code` [link](https://x.y) #99',
-                    "state": "closed",
-                    "merged_at": "2026-12-20T10:00:00Z",
-                    "updated_at": "2026-12-20T10:00:00Z",
-                    "html_url": "https://github.com/octo/alpha/pull/10",
-                },
-                {
-                    "repo": "octo/closed-unmerged",
-                    "number": 11,
-                    "title": "Should be dropped",
-                    "state": "closed",
-                    "merged_at": None,
-                    "updated_at": "2026-12-25T10:00:00Z",
-                    "html_url": "https://github.com/octo/closed-unmerged/pull/11",
-                },
-                {
-                    "repo": "fluffydans/own-repo",
-                    "number": 12,
-                    "title": "Own repo should be dropped",
-                    "state": "open",
-                    "merged_at": None,
-                    "updated_at": "2026-12-25T10:00:00Z",
-                    "html_url": "https://github.com/fluffydans/own-repo/pull/12",
-                },
-                {
-                    "repo": "octo/phish",
-                    "number": 13,
-                    "title": "Bad URL",
-                    "state": "open",
-                    "merged_at": None,
-                    "updated_at": "2026-12-25T10:00:00Z",
-                    "html_url": "javascript:alert(1)",
-                },
-                {
-                    "repo": "octo/beta",
-                    "number": 2,
-                    "title": "Open PR comes after merged",
-                    "state": "open",
-                    "merged_at": None,
-                    "updated_at": "2026-12-26T00:00:00Z",
-                    "html_url": "https://github.com/octo/beta/pull/2",
-                },
-            ],
-        }
-        build.build_from_data(raw, root=self.tmp, build_date=end_d)
-        readme = (self.tmp / "README.md").read_text(encoding="utf-8")
-
-        start = readme.index(build.BOARD_START) + len(build.BOARD_START)
-        end = readme.index(build.BOARD_END)
-        board = readme[start:end]
-
-        self.assertNotIn("<script>", board)
-        self.assertNotIn("Should be dropped", board)
-        self.assertNotIn("Own repo should be dropped", board)
-        self.assertNotIn("javascript:", board)
-        self.assertNotIn("@admin", board)
-        self.assertNotIn("https://evil.test", board)
-        self.assertNotIn("www.bad.org", board)
-        self.assertIn("&#39;median&#39;", board)
-        self.assertNotIn("&&#35;", board)
-        self.assertIn("https://github.com/octo/alpha/pull/10", board)
-        self.assertLess(board.index("octo/alpha"), board.index("octo/beta"))
-        for match in re.finditer(r"<a [^>]+>(.*?)</a>", board, re.DOTALL):
-            self.assertNotIn("\n", match.group(1))
-            self.assertNotIn("\r", match.group(1))
-
-    def test_max_six_and_merged_first(self) -> None:
-        prs = [
-            {
-                "repo": f"org/open-{i}",
-                "number": i,
-                "title": f"Open PR {i}",
-                "state": "open",
-                "merged_at": None,
-                "updated_at": f"2026-12-{20 - i:02d}T00:00:00Z",
-                "html_url": f"https://github.com/org/open-{i}/pull/{i}",
-            }
-            for i in range(1, 8)
-        ] + [
-            {
-                "repo": "org/merged-1",
-                "number": 99,
-                "title": "Merged PR",
-                "state": "closed",
-                "merged_at": "2026-11-01T00:00:00Z",
-                "updated_at": "2026-11-01T00:00:00Z",
-                "html_url": "https://github.com/org/merged-1/pull/99",
-            }
-        ]
-        norm = build.normalize_pull_requests(prs, username="fluffydans")
-        self.assertEqual(len(norm), 6)
-        self.assertEqual(norm[0]["repo"], "org/merged-1")
-        self.assertEqual(norm[0]["state"], "merged")
-        self.assertTrue(all(p["state"] == "open" for p in norm[1:]))
-
     def test_dawn_sky_responds_to_merged_prs(self) -> None:
         end_d = dt.date(2026, 12, 26)
         self.assertEqual(build.dawn_progress(0), 0.0)
@@ -263,9 +159,6 @@ class BuildTests(unittest.TestCase):
         curved_cells = re.findall(r"M[\d.,-]+q[^zMZ]+z", wings_dark)
         self.assertEqual(len(curved_cells), 371)
 
-        readme = (self.tmp / "README.md").read_text(encoding="utf-8")
-        self.assertIn("No public pull requests to external repositories yet.", readme)
-
         for path in outputs:
             if path.suffix == ".svg":
                 raw_bytes = path.read_bytes()
@@ -337,22 +230,6 @@ class BuildTests(unittest.TestCase):
             (dir_a / "assets" / "header-dark.svg").read_bytes(),
             (dir_c / "assets" / "header-dark.svg").read_bytes(),
         )
-
-    def test_readme_outside_markers_preserved(self) -> None:
-        custom_before = "<!-- custom header -->\nHello world\n"
-        custom_after = "\n<!-- custom footer -->\nTail text\n"
-        readme_path = self.tmp / "README.md"
-        readme_path.write_text(
-            f"{custom_before}{build.BOARD_START}\nold\n{build.BOARD_END}{custom_after}",
-            encoding="utf-8",
-        )
-        rc = build.main(
-            ["--sample", str(REPO_ROOT / "sample.json"), "--date", "2026-12-26", "--root", str(self.tmp)]
-        )
-        self.assertEqual(rc, 0)
-        result = readme_path.read_text(encoding="utf-8")
-        self.assertTrue(result.startswith(f"{custom_before}{build.BOARD_START}\n"))
-        self.assertTrue(result.endswith(f"\n{build.BOARD_END}{custom_after}"))
 
     def test_wcag_contrast_and_accessibility(self) -> None:
         for theme_name, palette in build.THEMES.items():

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate GitHub profile README patch board and Afterflare-inspired SVG art.
+"""Generate Afterflare-inspired SVG art for the GitHub profile README.
 
 Standard library only. Reads GITHUB_TOKEN from the environment (never printed or
 stored) unless --sample <file.json> is provided. Deterministic for a given
@@ -12,7 +12,6 @@ import argparse
 import bisect
 import datetime as dt
 import hashlib
-import html
 import json
 import math
 import os
@@ -29,9 +28,6 @@ from typing import Any
 from xml.sax.saxutils import escape as xml_escape
 
 DEFAULT_USER = "fluffydans"
-BOARD_START = "<!-- board:start -->"
-BOARD_END = "<!-- board:end -->"
-MAX_PATCH_BOARD_ITEMS = 6
 WING_WEEKS = 53
 WING_BANDS = 7
 GITHUB_GRAPHQL_URL = "https://api.github.com/graphql"
@@ -100,8 +96,6 @@ THEMES: dict[str, dict[str, str]] = {
         "meadow_front": "#060d1f",
         "lens_stroke": "#4da1d4",
         "lens_inner": "#c0e8f5",
-        "state_open": "#79c5e4",
-        "state_merged": "#f5c258",
         "pane_mint": "#6fe3d2",
         "pane_teal": "#13888f",
         "pane_cobalt": "#1d5c9c",
@@ -186,8 +180,6 @@ THEMES: dict[str, dict[str, str]] = {
         "meadow_front": "#1c3463",
         "lens_stroke": "#3c71b1",
         "lens_inner": "#27518e",
-        "state_open": "#27518e",
-        "state_merged": "#a8670a",
         "pane_mint": "#d3f3ec",
         "pane_teal": "#8ed3d3",
         "pane_cobalt": "#8fbfe0",
@@ -233,29 +225,7 @@ _CONTROL_OR_BIDI_RE = re.compile(
     r"[\x00-\x1f\x7f\u200e\u200f\u202a-\u202e\u2066-\u2069]"
 )
 _WHITESPACE_RE = re.compile(r"\s+")
-_PR_PATH_RE = re.compile(r"^/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[0-9]+$")
 _REPO_NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
-_WWW_RE = re.compile(r"(?i)\bwww\.")
-
-_README_CHAR_MAP: dict[str, str] = {
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-    "@": "&#64;&#8203;",
-    "#": "&#35;&#8203;",
-    "[": "&#91;",
-    "]": "&#93;",
-    "(": "&#40;",
-    ")": "&#41;",
-    "|": "&#124;",
-    "`": "&#96;",
-    "*": "&#42;",
-    "_": "&#95;",
-    "~": "&#126;",
-    "\\": "&#92;",
-}
 
 
 class BuildError(RuntimeError):
@@ -280,42 +250,6 @@ def escape_xml_text(value: Any, max_len: int | None = None) -> str:
     """Sanitize and XML-escape text for safe insertion into SVG elements/attrs."""
     clean = sanitize_plain_text(value, max_len=max_len)
     return xml_escape(clean, {'"': "&quot;", "'": "&apos;"})
-
-
-def sanitize_readme_html_text(value: Any, max_len: int | None = 76) -> str:
-    """Escape untrusted API text for GitHub README HTML/Markdown contexts.
-
-    Single-pass character escaping prevents double-escaping entities while
-    neutralizing HTML, Markdown delimiters, @mentions, #references, and URLs.
-    """
-    clean = sanitize_plain_text(value, max_len=max_len)
-    clean = clean.replace("://", ":\u200b//")
-    clean = _WWW_RE.sub("www\u200b.", clean)
-    out = "".join(_README_CHAR_MAP.get(ch, ch) for ch in clean)
-    return out.replace("\u200b", "&#8203;")
-
-
-def sanitize_pr_url(url: Any) -> str | None:
-    """Allow only canonical https://github.com/<owner>/<repo>/pull/<num> URLs."""
-    if not isinstance(url, str):
-        return None
-    clean = sanitize_plain_text(url)
-    parts = urllib.parse.urlsplit(clean)
-    if parts.scheme != "https" or parts.netloc.lower() != "github.com":
-        return None
-    if parts.username or parts.password or parts.query or parts.fragment:
-        return None
-    if not _PR_PATH_RE.match(parts.path):
-        return None
-    return f"https://github.com{parts.path}"
-
-
-def sanitize_repo_url(repo: str) -> str | None:
-    """Return canonical https://github.com/<owner>/<repo> URL if valid."""
-    clean = sanitize_plain_text(repo)
-    if not _REPO_NAME_RE.match(clean):
-        return None
-    return f"https://github.com/{clean}"
 
 
 def parse_iso_date(date_str: str) -> dt.date:
@@ -557,10 +491,6 @@ def _extract_external_prs(raw_items: Any, username: str) -> list[dict[str, Any]]
         if repo_str.split("/", 1)[0].lower() == owner_lower:
             continue
 
-        pr_url = sanitize_pr_url(item.get("html_url"))
-        if not pr_url:
-            continue
-
         merged_at = item.get("merged_at")
         if merged_at is None and isinstance(item.get("pull_request"), dict):
             merged_at = item["pull_request"].get("merged_at")
@@ -577,30 +507,12 @@ def _extract_external_prs(raw_items: Any, username: str) -> list[dict[str, Any]]
 
         cleaned.append(
             {
-                "repo": repo_str,
-                "repo_url": sanitize_repo_url(repo_str),
-                "number": int(item.get("number", 0)),
-                "title": "" if item.get("title") is None else str(item.get("title")),
                 "state": state,
                 "merged_at": merged_at_str,
                 "updated_at": sanitize_plain_text(item.get("updated_at", "")),
-                "html_url": pr_url,
             }
         )
     return cleaned
-
-
-def normalize_pull_requests(raw_items: Any, username: str) -> list[dict[str, Any]]:
-    """Return up to 6 external public PRs: merged first, then open."""
-    cleaned = _extract_external_prs(raw_items, username)
-    cleaned.sort(key=lambda p: (p["repo"].lower(), -p["number"]))
-    cleaned.sort(key=lambda p: p["updated_at"], reverse=True)
-    cleaned.sort(
-        key=lambda p: p["merged_at"] if p["state"] == "merged" else p["updated_at"],
-        reverse=True,
-    )
-    cleaned.sort(key=lambda p: 0 if p["state"] == "merged" else 1)
-    return cleaned[:MAX_PATCH_BOARD_ITEMS]
 
 
 def count_merged_last_year(
@@ -1668,88 +1580,6 @@ def render_wings_svg(
 ''')
 
 
-def render_state_icon_svg(state: str, theme_name: str) -> str:
-    """Render a crisp 12x12 semantic emblem: warm gold flare (merged) or cobalt ring (open)."""
-    t = THEMES[theme_name]
-    if state == "merged":
-        col = t["state_merged"]
-        return (
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="12" height="12" role="img" aria-label="merged">'
-            f'<path d="M6,0.8 L7.4,4.6 L11.2,6 L7.4,7.4 L6,11.2 L4.6,7.4 L0.8,6 L4.6,4.6 Z" fill="{col}"/>'
-            "</svg>\n"
-        )
-    col = t["state_open"]
-    return (
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="12" height="12" role="img" aria-label="open">'
-        f'<circle cx="6" cy="6" r="3.8" fill="none" stroke="{col}" stroke-width="1.6"/>'
-        "</svg>\n"
-    )
-
-
-def render_patch_board_html(prs: list[dict[str, Any]]) -> str:
-    """Render sanitized HTML table for the README patch board section."""
-    if not prs:
-        return "<p>No public pull requests to external repositories yet.</p>"
-
-    rows: list[str] = []
-    for pr in prs:
-        safe_repo = sanitize_readme_html_text(pr["repo"], max_len=48).replace(
-            "/", "/<wbr>", 1
-        )
-        safe_title = sanitize_readme_html_text(pr["title"], max_len=74)
-        safe_pr_url = html.escape(pr["html_url"], quote=True)
-        repo_url = pr["repo_url"]
-        if repo_url:
-            safe_repo_url = html.escape(repo_url, quote=True)
-            project_cell = f'<a href="{safe_repo_url}"><code>{safe_repo}</code></a>'
-        else:
-            project_cell = f"<code>{safe_repo}</code>"
-
-        state = "merged" if pr["state"] == "merged" else "open"
-        icon_html = (
-            f"<picture>"
-            f'<source media="(prefers-color-scheme: dark)" srcset="assets/state-{state}-dark.svg">'
-            f'<source media="(prefers-color-scheme: light)" srcset="assets/state-{state}-light.svg">'
-            f'<img src="assets/state-{state}-light.svg" width="11" height="11" alt="{state}">'
-            f"</picture>"
-        )
-        rows.append(
-            "  <tr>\n"
-            f"    <td>{project_cell}</td>\n"
-            f'    <td><a href="{safe_pr_url}">{safe_title}</a></td>\n'
-            f"    <td>{icon_html}&nbsp;{state}</td>\n"
-            "  </tr>"
-        )
-
-    return (
-        "<table>\n"
-        "  <thead>\n"
-        "    <tr>\n"
-        '      <th align="left">Project</th>\n'
-        '      <th align="left">Pull request</th>\n'
-        '      <th align="left">State</th>\n'
-        "    </tr>\n"
-        "  </thead>\n"
-        "  <tbody>\n"
-        + "\n".join(rows)
-        + "\n  </tbody>\n"
-        "</table>"
-    )
-
-
-def update_board_section(readme_text: str, board_html: str) -> str:
-    """Replace ONLY the slice between <!-- board:start --> and <!-- board:end -->."""
-    start_idx = readme_text.find(BOARD_START)
-    end_idx = readme_text.find(BOARD_END)
-    if start_idx == -1 or end_idx == -1 or end_idx < start_idx:
-        raise BuildError(
-            f"README.md must contain {BOARD_START!r} followed by {BOARD_END!r}."
-        )
-    before = readme_text[: start_idx + len(BOARD_START)]
-    after = readme_text[end_idx:]
-    return f"{before}\n{board_html}\n{after}"
-
-
 def atomic_write_files(outputs: dict[Path, str]) -> None:
     """Write all outputs to temp files first, then replace targets atomically."""
     staged: list[tuple[Path, Path]] = []
@@ -1783,22 +1613,12 @@ def build_from_data(
     username: str = DEFAULT_USER,
 ) -> dict[Path, str]:
     """Generate all output file contents in memory and write atomically."""
-    readme_path = root / "README.md"
-    if not readme_path.exists():
-        raise BuildError(f"Missing README.md at {readme_path}")
-
-    existing_readme = readme_path.read_text(encoding="utf-8")
     calendar = normalize_calendar(raw_data.get("calendar"))
     raw_prs = raw_data.get("pull_requests", [])
-    prs = normalize_pull_requests(raw_prs, username=username)
     merged_last_year = count_merged_last_year(raw_prs, username=username, build_date=build_date)
-
-    board_html = render_patch_board_html(prs)
-    updated_readme = update_board_section(existing_readme, board_html)
 
     assets = root / "assets"
     outputs: dict[Path, str] = {
-        readme_path: updated_readme,
         assets / "header-dark.svg": render_header_svg(
             username, build_date, merged_last_year, "dark"
         ),
@@ -1807,10 +1627,6 @@ def build_from_data(
         ),
         assets / "wings-dark.svg": render_wings_svg(calendar, build_date, "dark"),
         assets / "wings-light.svg": render_wings_svg(calendar, build_date, "light"),
-        assets / "state-open-dark.svg": render_state_icon_svg("open", "dark"),
-        assets / "state-open-light.svg": render_state_icon_svg("open", "light"),
-        assets / "state-merged-dark.svg": render_state_icon_svg("merged", "dark"),
-        assets / "state-merged-light.svg": render_state_icon_svg("merged", "light"),
     }
     atomic_write_files(outputs)
     return outputs
@@ -1831,7 +1647,7 @@ def load_sample_file(sample_path: Path) -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Build GitHub profile SVG artwork and README patch board."
+        description="Build GitHub profile SVG artwork."
     )
     parser.add_argument(
         "--sample",
